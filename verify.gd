@@ -46,6 +46,38 @@ func _run() -> void:
 	service.unlock_achievement("TEST_ACHIEVEMENT")
 	service.active = kept_active
 
+	# DLC は不活性なら閉じ、ストアはブラウザで開く。
+	var opened: Array[String] = []
+	service._open_url = func(url: String) -> void: opened.append(url)
+	service.active = false
+	assert(not service.is_dlc_installed(1234), "不活性なのに DLC が開いた")
+	service.open_store_page(1234)
+	service.open_store_page(0)
+	assert(opened == ["https://store.steampowered.com/app/1234"], "ブラウザで開いた先が %s" % [opened])
+
+	# 活性なら拡張へ渡す。拡張の代わりに偽物を差す。
+	var fake := FakeSteam.new()
+	var kept_steam: Object = service._steam
+	service._steam = fake
+	service.active = true
+	assert(service.is_dlc_installed(1234), "持っている DLC が閉じた")
+	assert(not service.is_dlc_installed(999), "持っていない DLC が開いた")
+	assert(not service.is_dlc_installed(0), "番号 0 が開いた")
+	opened.clear()
+	service.open_store_page(1234)
+	assert(fake.store == [1234] and opened.is_empty(), "オーバーレイへ渡っていない")
+	# オーバーレイが切れていればブラウザ。
+	fake.overlay = false
+	service.open_store_page(1234)
+	assert(opened == ["https://store.steampowered.com/app/1234"], "オーバーレイが無いのにブラウザで開かない")
+	# 拡張の DLC 通知を中継する。
+	var heard: Array[int] = []
+	service.dlc_installed.connect(func(id: int) -> void: heard.append(id))
+	service._on_dlc_installed(1234)
+	assert(heard == [1234], "DLC の通知が中継されない")
+	service._steam = kept_steam
+	service.active = kept_active
+
 	# 切ってあれば、拡張があっても初期化しない。
 	ProjectSettings.set_setting("gmorn_steam/disabled", true)
 	ProjectSettings.set_setting("gmorn_steam/app_id", 480)
@@ -62,3 +94,17 @@ func _run() -> void:
 	print("拡張=%s 活性=%s" % [Engine.has_singleton("Steam"), service.active])
 	print("GMORN STEAM VERIFY: PASS")
 	quit(0)
+
+
+class FakeSteam extends RefCounted:
+	var overlay := true
+	var store: Array[int] = []
+
+	func isDLCInstalled(app_id: int) -> bool:
+		return app_id == 1234
+
+	func isOverlayEnabled() -> bool:
+		return overlay
+
+	func activateGameOverlayToStore(app_id: int) -> void:
+		store.append(app_id)

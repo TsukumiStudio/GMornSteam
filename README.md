@@ -14,7 +14,7 @@ Steam拡張（GodotSteam）が入っていない環境でも落ちないよう�
 ## 何ができるか
 
 - **無い環境で落ちない**。在り処に加えて `has_method()` も見るので、版の違う拡張でも落ちない。
-- **呼ぶ側に分岐を書かせない**。`unlock_achievement()` は不活性なら何も起きない。
+- **呼ぶ側に分岐を書かせない**。`unlock_achievement()` は不活性なら何も起きない。`is_dlc_installed()` は不活性なら `false`、`open_store_page()` はブラウザへ落ちる。
 - **保存先を勝手に分けない**。不活性のとき、識別子が取れないときは空を返す。拡張の有無で保存先が変わると、それまでの進行が見えなくなる。
 - **切って確かめられる**。`GMORN_STEAM_DISABLED=1` を付ければ、拡張が入っていてもつながない状態を作れる。
 
@@ -78,6 +78,9 @@ func save_path() -> String:
 | `user_id` | 利用者の識別子。不活性なら空 |
 | `persona_name` | 利用者の表示名。不活性なら空 |
 | `unlock_achievement(api_name)` | 実績を解除して送る。不活性なら何も起きない |
+| `is_dlc_installed(app_id)` | DLC を持っているか。不活性なら `false`（Steam を通さない起動では DLC が閉じる） |
+| `open_store_page(app_id)` | ストアのページを Steam のオーバーレイで開く。不活性・オーバーレイ無しなら既定のブラウザで開く |
+| `dlc_installed(app_id)` | 起動中に DLC が入ったときに流れる。不活性なら流れない |
 | `save_subdirectory()` | 保存先に足す下の階層。不活性・識別子なしなら空 |
 | `initialized_changed(active)` | 使えるようになったときに流れる |
 
