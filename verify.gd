@@ -66,6 +66,8 @@ func _run() -> void:
 	opened.clear()
 	service.open_store_page(1234)
 	assert(fake.store == [1234] and opened.is_empty(), "オーバーレイへ渡っていない")
+	service.open_store_page(0)
+	assert(fake.store == [1234] and opened.is_empty(), "番号 0 でストアを開いた")
 	# オーバーレイが切れていればブラウザ。
 	fake.overlay = false
 	service.open_store_page(1234)
@@ -73,8 +75,17 @@ func _run() -> void:
 	# 拡張の DLC 通知を中継する。
 	var heard: Array[int] = []
 	service.dlc_installed.connect(func(id: int) -> void: heard.append(id))
-	service._on_dlc_installed(1234)
-	assert(heard == [1234], "DLC の通知が中継されない")
+	service._connect_signals()
+	service._connect_signals()
+	fake.dlc_installed.emit(1234)
+	assert(heard == [1234], "DLC の通知が中継されない（二重につながっても同じ）: %s" % [heard])
+	# ストアの口が無い版ではウェブページの口へ。
+	var web := FakeWebOnly.new()
+	service._steam = web
+	opened.clear()
+	service.open_store_page(1234)
+	assert(web.pages == ["https://store.steampowered.com/app/1234"] and opened.is_empty(),
+		"ウェブページの口へ渡っていない")
 	service._steam = kept_steam
 	service.active = kept_active
 
@@ -97,6 +108,8 @@ func _run() -> void:
 
 
 class FakeSteam extends RefCounted:
+	signal dlc_installed(app_id: int)
+
 	var overlay := true
 	var store: Array[int] = []
 
@@ -108,3 +121,10 @@ class FakeSteam extends RefCounted:
 
 	func activateGameOverlayToStore(app_id: int) -> void:
 		store.append(app_id)
+
+
+class FakeWebOnly extends RefCounted:
+	var pages: Array[String] = []
+
+	func activateGameOverlayToWebPage(url: String) -> void:
+		pages.append(url)

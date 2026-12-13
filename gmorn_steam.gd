@@ -23,7 +23,7 @@ var persona_name := ""
 var settings: RefCounted
 var _steam: Object
 ## 検証で差し替える。既定は OS の既定ブラウザ。
-var _open_url := Callable(OS, "shell_open")
+var _open_url: Callable = OS.shell_open
 
 func _ready() -> void:
 	settings = SETTINGS.new()
@@ -50,8 +50,7 @@ func _initialize() -> void:
 		user_id = str(_steam.call("getSteamID"))
 	if _steam.has_method("getPersonaName"):
 		persona_name = str(_steam.call("getPersonaName"))
-	if _steam.has_signal("dlc_installed"):
-		_steam.connect("dlc_installed", _on_dlc_installed)
+	_connect_signals()
 	initialized_changed.emit(true)
 
 ## 不活性なら何も起きない。呼ぶ側に `if` を書かせない。
@@ -87,10 +86,15 @@ func open_store_page(app_id: int) -> void:
 	_open_url.call(STORE_URL % app_id)
 
 ## Steam クライアント外の起動や設定でオーバーレイが切れていると、呼んでも何も出ない。
+## 起動直後の数秒はオーバーレイが掛かる前で false が返り、その間はブラウザで開く。
 func _overlay_enabled() -> bool:
 	if not _steam.has_method("isOverlayEnabled"):
 		return true
 	return bool(_steam.call("isOverlayEnabled"))
+
+func _connect_signals() -> void:
+	if _steam.has_signal("dlc_installed") and not _steam.is_connected("dlc_installed", _on_dlc_installed):
+		_steam.connect("dlc_installed", _on_dlc_installed)
 
 func _on_dlc_installed(app_id: int) -> void:
 	dlc_installed.emit(app_id)
