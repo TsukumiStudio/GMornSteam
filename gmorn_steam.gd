@@ -53,6 +53,12 @@ func _initialize() -> void:
 	_connect_signals()
 	initialized_changed.emit(true)
 
+## Steam client language, independent of the current game's language.
+func ui_language() -> String:
+	if not active or _steam == null or not _steam.has_method("getSteamUILanguage"):
+		return ""
+	return str(_steam.call("getSteamUILanguage"))
+
 ## 不活性なら何も起きない。呼ぶ側に `if` を書かせない。
 func unlock_achievement(api_name: String) -> void:
 	if not active or api_name.is_empty():

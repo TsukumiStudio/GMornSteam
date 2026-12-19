@@ -50,6 +50,7 @@ func _run() -> void:
 	var opened: Array[String] = []
 	service._open_url = func(url: String) -> void: opened.append(url)
 	service.active = false
+	assert(service.ui_language().is_empty())
 	assert(not service.is_dlc_installed(1234), "不活性なのに DLC が開いた")
 	service.open_store_page(1234)
 	service.open_store_page(0)
@@ -60,6 +61,7 @@ func _run() -> void:
 	var kept_steam: Object = service._steam
 	service._steam = fake
 	service.active = true
+	assert(service.ui_language() == "japanese")
 	assert(service.is_dlc_installed(1234), "持っている DLC が閉じた")
 	assert(not service.is_dlc_installed(999), "持っていない DLC が開いた")
 	assert(not service.is_dlc_installed(0), "番号 0 が開いた")
@@ -82,6 +84,7 @@ func _run() -> void:
 	# ストアの口が無い版ではウェブページの口へ。
 	var web := FakeWebOnly.new()
 	service._steam = web
+	assert(service.ui_language().is_empty())
 	opened.clear()
 	service.open_store_page(1234)
 	assert(web.pages == ["https://store.steampowered.com/app/1234"] and opened.is_empty(),
@@ -112,6 +115,9 @@ class FakeSteam extends RefCounted:
 
 	var overlay := true
 	var store: Array[int] = []
+
+	func getSteamUILanguage() -> String:
+		return "japanese"
 
 	func isDLCInstalled(app_id: int) -> bool:
 		return app_id == 1234

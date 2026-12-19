@@ -72,6 +72,8 @@ func save_path() -> String:
 
 ### その他の口
 
+- `ui_language()` は Steam クライアントの言語名を返す。未接続または未対応のときは空文字。
+
 | 呼び出し | 何をするか |
 | --- | --- |
 | `active` | Steam が使えるか |
